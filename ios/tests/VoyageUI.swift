@@ -3,8 +3,8 @@ import XCTest
 final class VoyageUI:XCTestCase {
     @MainActor func testSaveCycle(){
         continueAfterFailure=false
-        let app=XCUIApplication(bundleIdentifier:"com.orneryd.Pelagic")
-        app.launchEnvironment["PELAGIC_UI_TEST"]=UUID().uuidString
+        let app=XCUIApplication(bundleIdentifier:"com.orneryd.AegirsOdessy")
+        app.launchEnvironment["AEGIRS_ODESSY_UI_TEST"]=UUID().uuidString
         app.launch()
         func tap(_ label:String) {
             let item=app.buttons[label].firstMatch
@@ -12,6 +12,7 @@ final class VoyageUI:XCTestCase {
             item.tap()
         }
         XCTAssertTrue(app.staticTexts["Your first dive starts at the surface."].waitForExistence(timeout:8))
+        XCTAssertTrue(app.staticTexts["Ægir’s Odessy"].exists)
         tap("New voyage")
         tap("Shuffle")
         let world=app.textFields["World seed"]

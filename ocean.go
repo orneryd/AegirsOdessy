@@ -108,7 +108,7 @@ func openOcean(ctx context.Context, directory string, seed uint64, create bool) 
 	if err != nil {
 		return nil, err
 	}
-	o := &Ocean{db: db, store: storage.NewNamespacedEngine(db, "pelagic"), seed: seed}
+	o := &Ocean{db: db, store: storage.NewNamespacedEngine(db, "aegirsodessy"), seed: seed}
 	if create {
 		err = o.write(ctx, "ocean-v1", "Ocean", seed, true)
 		if err == nil {

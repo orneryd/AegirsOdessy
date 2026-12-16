@@ -5,7 +5,7 @@ import Security
 enum Narrator {
     static func credentials(_ endpoint:String) -> [String:Any] {
         [kSecClass as String:kSecClassGenericPassword,
-         kSecAttrService as String:"com.orneryd.Pelagic.narrator",
+         kSecAttrService as String:"com.orneryd.AegirsOdessy.narrator",
          kSecAttrAccount as String:endpoint]
     }
     static func store(_ key:String, at endpoint:String) throws {

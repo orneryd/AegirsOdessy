@@ -1,6 +1,6 @@
-<p align="center"><img src="ios/Assets.xcassets/Emblem.imageset/Pelagic.png" width="220" alt="A yellow submarine beneath a manta ray"></p>
+<p align="center"><img src="ios/Assets.xcassets/Emblem.imageset/AegirsOdessy.png" width="220" alt="A yellow submarine beneath a manta ray"></p>
 
-# Pelagic
+# Ægir’s Odessy
 
 **An iPhone game by Ornery Development**
 
@@ -63,19 +63,19 @@ building in Xcode and repeat after Go changes.
 ~~~sh
 ./build-go.sh simulator
 ./build-go.sh device
-open ios/Pelagic.xcodeproj
+open ios/AegirsOdessy.xcodeproj
 ~~~
 
-Select Pelagic, your device, and a signing team for the app ID
-com.orneryd.Pelagic. For an unsigned simulator build with a booted iPhone,
+Select AegirsOdessy, your device, and a signing team for the app ID
+com.orneryd.AegirsOdessy. For an unsigned simulator build with a booted iPhone,
 run the following from the repository root.
 
 ~~~sh
-xcodebuild -project ios/Pelagic.xcodeproj -scheme Pelagic -configuration Debug \
+xcodebuild -project ios/AegirsOdessy.xcodeproj -scheme AegirsOdessy -configuration Debug \
   -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-  ARCHS=arm64 -derivedDataPath /tmp/pelagic build
-xcrun simctl install booted /tmp/pelagic/Build/Products/Debug-iphonesimulator/Pelagic.app
-xcrun simctl launch booted com.orneryd.Pelagic
+  ARCHS=arm64 -derivedDataPath /tmp/aegirsodessy build
+xcrun simctl install booted /tmp/aegirsodessy/Build/Products/Debug-iphonesimulator/AegirsOdessy.app
+xcrun simctl launch booted com.orneryd.AegirsOdessy
 ~~~
 
 ## Tests
@@ -128,8 +128,8 @@ unit-length coordinates. The renderer varies scale, pigment and playback
 speed. Other animals and marine plants use procedural meshes. No purchased
 source assets or licensed commercial packages are included.
 
-The app icon and loading illustration were generated for Pelagic.
+The app icon and loading illustration were generated for Ægir’s Odessy.
 The original game code was extracted from orneryd/NornicDB at
 a3f759a0e under the [NornicDB MIT license](NornicDB-LICENSE.md).
 The original-iphone-explorers tag preserves the earlier Reef prototype
-and pre-extraction Pelagic sources for reference.
+and pre-extraction game sources for reference.

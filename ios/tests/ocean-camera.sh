@@ -3,20 +3,20 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-source=ios/Pelagic/OceanScene.swift
+source=ios/AegirsOdessy/OceanScene.swift
 grep -q 'v.allowsCameraControl=false' "$source"
 grep -q 'steer.maximumNumberOfTouches=1' "$source"
 grep -q 'select.require(toFail:steer)' "$source"
 {
 echo 'import SceneKit'
-sed -n '/^struct Helm:/,/^}/p' ios/Pelagic/Ocean.swift
-sed -n '/^struct PelagicSteering {/,/^}/p' "$source"
-sed -n '/^struct PelagicCamera {/,/^}/p' "$source"
+sed -n '/^struct Helm:/,/^}/p' ios/AegirsOdessy/Ocean.swift
+sed -n '/^struct AegirsOdessySteering {/,/^}/p' "$source"
+sed -n '/^struct AegirsOdessyCamera {/,/^}/p' "$source"
 cat <<'SWIFT'
 let rig=SCNNode(), hull=SCNNode(), camera=SCNNode()
 rig.addChildNode(camera)
 rig.addChildNode(hull)
-var chase=PelagicCamera()
+var chase=AegirsOdessyCamera()
 for degrees in [81, 0, 90, 180, 270, 359, 0, -90, -181] {
     let heading=Float(degrees)*Float.pi/180
     rig.simdEulerAngles=SIMD3(0,-heading,0)
@@ -35,7 +35,7 @@ for degrees in [81, 0, 90, 180, 270, 359, 0, -90, -181] {
 }
 for _ in 0..<120 { chase.place(camera,dt:1/60){ _ in 100 } }
 precondition(abs(camera.simdPosition.z-cos(Float(0.21))*7.6)<0.001)
-var steering=PelagicSteering(), pilot=Helm(Depth:20)
+var steering=AegirsOdessySteering(), pilot=Helm(Depth:20)
 steering.drag(dx:150,dy:90,pilot:&pilot)
 precondition(pilot.Yaw>0 && steering.pitch<0 && pilot.Depth==20 && pilot.X==0)
 let start=pilot
@@ -55,7 +55,7 @@ for dy:Double in [-3000,3000,100,-50,300] {
 }
 chase.place(camera,dt:1/60,pitch:1){_ in 1.5}
 precondition(camera.simdPosition.y >= -0.751 && abs(camera.simdWorldRight.y)<0.0001)
-print("Pelagic camera heading, leveling, ridge clearance and return passed")
+print("Ægir’s Odessy camera heading, leveling, ridge clearance and return passed")
 SWIFT
 } >"$work/main.swift"
 swift "$work/main.swift"

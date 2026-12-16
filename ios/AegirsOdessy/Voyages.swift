@@ -8,7 +8,7 @@ struct Voyage: Codable, Identifiable {
 
     static var root: URL {
         #if targetEnvironment(simulator)
-        if let value=ProcessInfo.processInfo.environment["PELAGIC_UI_TEST"],
+        if let value=ProcessInfo.processInfo.environment["AEGIRS_ODESSY_UI_TEST"],
            let id=UUID(uuidString:value) {
             return URL.temporaryDirectory.appending(path:id.uuidString,directoryHint:.isDirectory)
         }

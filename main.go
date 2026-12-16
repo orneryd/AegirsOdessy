@@ -1,4 +1,4 @@
-// Pelagic's native bridge owns one open save. No HTTP server, vector search,
+// The native bridge for Ægir’s Odessy owns one open save. No HTTP server, vector search,
 // or model runtime is needed to play.
 package main
 

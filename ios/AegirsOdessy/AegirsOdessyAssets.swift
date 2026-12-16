@@ -2,7 +2,7 @@ import SceneKit
 import UIKit
 
 // Unit-length animal meshes. Joint locations are expressed in body lengths.
-enum PelagicAssets {
+enum AegirsOdessyAssets {
     typealias V = SIMD3<Float>
     static func grid(_ w:Int,_ h:Int,_ point:(Float,Float)->V) -> SCNGeometry {
         var vertices=[SCNVector3](),uv=[CGPoint](),tri=[Int32]()

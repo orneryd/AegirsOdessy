@@ -1,6 +1,6 @@
 import SwiftUI
 
-@main struct PelagicApp:App {
+@main struct AegirsOdessyApp:App {
     var body:some Scene {
         WindowGroup {
             Harbor().preferredColorScheme(.dark).tint(.mint)
@@ -15,7 +15,8 @@ private struct Brand:View {
             Image("Emblem").resizable().scaledToFit().frame(width:size,height:size)
                 .mask(RadialGradient(colors:[.black,.black,.clear],center:.center,startRadius:0,endRadius:size*0.53))
                 .accessibilityHidden(true)
-            Text("PELAGIC").font(.system(size:34,weight:.heavy,design:.rounded)).tracking(7)
+            Text("Ægir’s Odessy").font(.system(size:36,weight:.heavy,design:.rounded))
+                .lineLimit(1).minimumScaleFactor(0.65)
             Text("by Ornery Development").font(.subheadline).foregroundStyle(.mint)
         }
     }

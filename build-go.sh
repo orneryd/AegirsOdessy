@@ -11,4 +11,4 @@ mkdir -p "$dest"
 SDKROOT="$(xcrun --sdk "$sdk" --show-sdk-path)" \
 GOOS=ios GOARCH=arm64 CGO_ENABLED=1 \
 CC="$(xcrun --sdk "$sdk" --find clang) -target arm64-apple-ios18.0$suffix" \
-go build -trimpath -tags nolocalllm -buildmode=c-archive -o "$dest/libpelagic.a" .
+go build -trimpath -tags nolocalllm -buildmode=c-archive -o "$dest/libaegirsodessy.a" .

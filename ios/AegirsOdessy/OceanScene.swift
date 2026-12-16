@@ -31,7 +31,7 @@ struct Echo:Identifiable {
     var keys=Set<Lever>()
     private let store:OceanStore
     private let scene=SCNScene(), rig=SCNNode(), camera=SCNNode()
-    private let sub=PelagicAssets.sub(), water=OceanWorld.water()
+    private let sub=AegirsOdessyAssets.sub(), water=OceanWorld.water()
     private let sky=OceanWorld.sky()
     private var origin=Key.zero
     private var loaded:Key?
@@ -41,9 +41,9 @@ struct Echo:Identifiable {
     private var pilot=Helm(),lastSave:Helm?
     private var ticker:CADisplayLink?
     private var time=0.0,previous=0.0,lastHUD = -1.0,lastWrite=0.0
-    private var chase=PelagicCamera()
+    private var chase=AegirsOdessyCamera()
     private var velocity=0.0
-    private var steering=PelagicSteering()
+    private var steering=AegirsOdessySteering()
     private var submerged:Bool?
     private var nearest=Key.zero
     private var paused=false
@@ -380,7 +380,7 @@ struct Echo:Identifiable {
                 alive.insert(id)
                 var n=swimmers[id]
                 if n==nil {
-                    let animal=PelagicAssets.animal(s)
+                    let animal=AegirsOdessyAssets.animal(s)
                     animal.name=id
                     let length=max(0.34,Float(s.CM)/100)
                     animal.simdScale=V(repeating:length)
@@ -595,7 +595,7 @@ struct Echo:Identifiable {
     }
 }
 
-struct PelagicSteering {
+struct AegirsOdessySteering {
     var pitch=0.0
 
     mutating func drag(dx:Double,dy:Double,pilot:inout Helm){
@@ -613,7 +613,7 @@ struct PelagicSteering {
 }
 
 // The rig supplies yaw. Rotating only about local X keeps the horizon level.
-struct PelagicCamera {
+struct AegirsOdessyCamera {
     private static let height:Float = sin(0.21)*7.6
     private static let reach:Float = cos(0.21)*7.6
     private static let slope = (height-1.08)/(reach+1.4)

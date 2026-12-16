@@ -1,4 +1,4 @@
-module github.com/orneryd/Pelagic
+module github.com/orneryd/AegirsOdessy
 
 go 1.27.4
 

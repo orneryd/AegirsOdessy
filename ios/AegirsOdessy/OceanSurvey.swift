@@ -126,7 +126,7 @@ private struct SpecimenView:UIViewRepresentable {
     func makeUIView(context:Context)->SCNView {
         let v=SCNView()
         let scene=SCNScene()
-        let model=PelagicAssets.animal(life)
+        let model=AegirsOdessyAssets.animal(life)
         let bounds=model.boundingSphere
         model.position=SCNVector3(-bounds.center.x,-bounds.center.y,-bounds.center.z)
         scene.rootNode.addChildNode(model)

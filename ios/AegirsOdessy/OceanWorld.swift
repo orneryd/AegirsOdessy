@@ -3,7 +3,7 @@ import UIKit
 
 enum OceanWorld {
     typealias V=SIMD3<Float>
-    static let art=PelagicAssets.self
+    static let art=AegirsOdessyAssets.self
     static func sky()->UIImage {
         let fmt=UIGraphicsImageRendererFormat()
         fmt.scale=1
