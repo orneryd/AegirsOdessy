@@ -1,4 +1,4 @@
-package ioshost
+package main
 
 import (
 	"context"
@@ -7,16 +7,17 @@ import (
 	"fmt"
 	"math"
 	"math/rand/v2"
-	"strconv"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/orneryd/nornicdb/pkg/storage"
 )
 
-// Ocean stores versioned patches in the confirmed phone database. The bridge
+// Ocean stores versioned patches in a dedicated save database. The bridge
 // serializes mutations. No frame tick enumerates nodes or performs a search.
 type Ocean struct {
-	*Tour
+	db    *storage.BadgerEngine
 	store storage.Engine
 	seed  uint64
 }
@@ -56,13 +57,11 @@ type Logbook struct {
 	History                      []string
 }
 
-func isOceanDatabase(name string) bool {
-	tail, ok := strings.CutPrefix(name, "nornic_demo_ocean_")
-	if !ok || len(tail) != 8 {
-		return false
-	}
-	_, err := strconv.ParseUint(tail, 16, 32)
-	return err == nil
+// Contact is the scannable population shared by the sonar and field guide.
+type Contact struct {
+	Name, Kind, Rank string
+	CM               int
+	Scanned          bool
 }
 
 func tileID(x, z int) storage.NodeID { return storage.NodeID(fmt.Sprintf("patch-%d-%d", x, z)) }
@@ -91,34 +90,37 @@ func (o *Ocean) write(ctx context.Context, id storage.NodeID, label string, valu
 	return o.store.UpdateNode(ctx, storage.NodeUpdateRequest{After: node})
 }
 
-// NewOcean initializes only a world seed and the surface checkpoint.
-func (h *Host) NewOcean(ctx context.Context) (*Ocean, error) {
-	t, s, err := h.newDemo(ctx, "ocean")
-	if t == nil {
+// openOcean keeps the graph inside its save folder. A missing or corrupt
+// save can never be silently replaced by a newly generated world.
+func openOcean(ctx context.Context, directory string, seed uint64, create bool) (*Ocean, error) {
+	path := filepath.Join(directory, "ocean")
+	if create {
+		if err := os.MkdirAll(directory, 0700); err != nil {
+			return nil, err
+		}
+		if err := os.Mkdir(path, 0700); err != nil {
+			return nil, err
+		}
+	} else if _, err := os.Stat(filepath.Join(path, "MANIFEST")); err != nil {
 		return nil, err
 	}
-	o := &Ocean{t, s, rand.Uint64()}
-	if err == nil {
-		err = o.write(ctx, "ocean-v1", "Ocean", o.seed, true)
-	}
-	if err == nil {
-		err = o.write(ctx, "pilot", "Submersible", Pilot{}, true)
-	}
-	return o, err
-}
-
-// ResumeOcean checks the immutable database identity before reading the seed.
-func (h *Host) ResumeOcean(name, id string) (*Ocean, error) {
-	t, err := h.resumeDemo(name, id, "ocean")
+	db, err := storage.NewBadgerEngineWithOptions(storage.BadgerOptions{DataDir: path, LowMemory: true, SyncWrites: true})
 	if err != nil {
 		return nil, err
 	}
-	store, err := t.manager.GetStorage(name)
-	if err != nil {
-		return nil, err
+	o := &Ocean{db: db, store: storage.NewNamespacedEngine(db, "pelagic"), seed: seed}
+	if create {
+		err = o.write(ctx, "ocean-v1", "Ocean", seed, true)
+		if err == nil {
+			err = o.write(ctx, "pilot", "Submersible", Pilot{}, true)
+		}
+	} else {
+		err = o.read(ctx, "ocean-v1", &o.seed)
 	}
-	o := &Ocean{Tour: t, store: store}
-	return o, o.read(context.Background(), "ocean-v1", &o.seed)
+	if err != nil {
+		return nil, errors.Join(err, db.Close())
+	}
+	return o, nil
 }
 
 // Pilot returns the last saved pose and active investigation.
@@ -313,10 +315,10 @@ func (o *Ocean) Recover(ctx context.Context, x, z int) (Logbook, error) {
 	return *l, err
 }
 
-// Narrate asks only for prose. Navigation, discoveries and rewards stay in code.
-func (h *Host) Narrate(ctx context.Context, l Logbook) (string, error) {
-	prompt := fmt.Sprintf("Write the next fragment of a submarine mystery (%d,%d), page %d. The confirmed sighting is %s in %s. Scanned: %t. Prior log: %.380s. Avoid repeating it. Output ONE vivid short first-person log sentence and TWO distinct new follow-up questions separated by | like: I heard a song.|Who sang?|What changed? No directions, numbers, markdown or coordinates.", l.SourceX, l.SourceZ, l.Page+1, l.Species, l.Habitat, l.Solved, l.Text)
-	return h.director.complete(ctx, prompt)
+// narrationPrompt asks only for prose. Navigation, discoveries and rewards stay in code.
+func narrationPrompt(l Logbook) string {
+	return fmt.Sprintf("Write the next fragment of a submarine mystery (%d,%d), page %d. The confirmed sighting is %s in %s. Scanned: %t. Prior log: %.380s. Avoid repeating it. Output ONE vivid short first-person log sentence and TWO distinct new follow-up questions separated by | like: I heard a song.|Who sang?|What changed? No directions, numbers, markdown or coordinates.", l.SourceX, l.SourceZ, l.Page+1, l.Species, l.Habitat, l.Solved, l.Text)
+
 }
 
 // Record commits a valid branch only against the exact page that requested it.

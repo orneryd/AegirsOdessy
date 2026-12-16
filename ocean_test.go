@@ -1,33 +1,18 @@
-package ioshost
+package main
 
 import (
-	"context"
-	"errors"
-	"github.com/orneryd/nornicdb/pkg/heimdall"
-	"github.com/stretchr/testify/require"
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/require"
 )
 
 func TestOcean(t *testing.T) {
 	dir := t.TempDir()
 	ctx := t.Context()
-	start := func() *Host {
-		h, e := Start(dir, "test-password-123", 0)
-		require.NoError(t, e)
-		return h
-	}
-	h := start()
-	defer func() { h.Stop() }()
-	o, e := h.NewOcean(ctx)
+	o, e := openOcean(ctx, dir, 421, true)
 	require.NoError(t, e)
-	status := h.db.GetDatabaseSearchStatus(o.Name)
-	require.False(t, status.VectorEnabled || status.BM25Enabled)
-	require.True(t, h.db.GetDatabaseSearchStatus("nornic").BM25Enabled)
-	_, e = h.ResumeOcean(o.Name, "invalid")
-	require.Error(t, e)
-	_, e = h.ResumeDive(o.Name, o.ID)
-	require.Error(t, e)
+	defer func() { o.db.Close() }()
 	p, e := o.Pilot(ctx)
 	require.NoError(t, e)
 	require.Zero(t, p.Depth)
@@ -51,19 +36,8 @@ func TestOcean(t *testing.T) {
 	require.NoError(t, e)
 	require.Equal(t, target.Life[0].Name, clue.Species)
 	require.NotEqual(t, "Common", target.Life[0].Rank)
-	calls := 0
-	h.director.set(func(_ context.Context, prompt string) (*heimdall.ActionResult, error) {
-		calls++
-		require.Contains(t, prompt, clue.Species)
-		if calls == 1 {
-			return nil, errors.New("offline")
-		}
-		return &heimdall.ActionResult{Success: true, Message: "A pale fin rose at dawn.|What stirred the silt?|Who saw it first?"}, nil
-	})
-	_, e = h.Narrate(ctx, clue)
-	require.Error(t, e)
-	tale, e := h.Narrate(ctx, clue)
-	require.NoError(t, e)
+	require.Contains(t, narrationPrompt(clue), clue.Species)
+	tale := "A pale fin rose at dawn.|What stirred the silt?|Who saw it first?"
 	clue, e = o.Record(ctx, clue, tale)
 	require.NoError(t, e)
 	require.True(t, strings.Contains(clue.Text, "pale fin"))
@@ -76,12 +50,11 @@ func TestOcean(t *testing.T) {
 	require.NoError(t, o.SavePilot(ctx, p))
 	distant, e := o.Tile(ctx, -501, 2968)
 	require.NoError(t, e)
-	require.NoError(t, h.Stop())
-	h = start()
-	o, e = h.ResumeOcean(o.Name, o.ID)
+	require.NoError(t, o.db.Close())
+	reopened, e := openOcean(ctx, dir, 0, false)
 	require.NoError(t, e)
-	status = h.db.GetDatabaseSearchStatus(o.Name)
-	require.False(t, status.VectorEnabled || status.BM25Enabled)
+	o = reopened
+	require.Equal(t, uint64(421), o.seed)
 	got, e := o.Pilot(ctx)
 	require.NoError(t, e)
 	require.Equal(t, p, got)
@@ -101,8 +74,6 @@ func TestOcean(t *testing.T) {
 	again, e = o.Recover(ctx, 0, 0)
 	require.NoError(t, e)
 	require.True(t, again.Solved)
-	require.Equal(t, 2, calls)
-	require.NoError(t, o.Delete(ctx))
 }
 
 func TestOceanSeamsAndSignals(t *testing.T) {
@@ -129,11 +100,9 @@ func TestOceanSeamsAndSignals(t *testing.T) {
 
 func TestOceanDialogueAndReadFailures(t *testing.T) {
 	ctx := t.Context()
-	h, e := Start(t.TempDir(), "test-password-123", 0)
+	o, e := openOcean(ctx, t.TempDir(), 42, true)
 	require.NoError(t, e)
-	defer h.Stop()
-	o, e := h.NewOcean(ctx)
-	require.NoError(t, e)
+	defer o.db.Close()
 	_, e = o.Recover(ctx, -1, 1)
 	require.Error(t, e)
 	require.Error(t, o.SavePilot(ctx, Pilot{Depth: -1}))

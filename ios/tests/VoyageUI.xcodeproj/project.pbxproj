@@ -1,0 +1,13 @@
+{archiveVersion=1;objectVersion=56;objects={
+A001={isa=PBXProject;buildConfigurationList=A002;compatibilityVersion="Xcode 14.0";mainGroup=A003;targets=(A004,);};
+A002={isa=XCConfigurationList;buildConfigurations=(A005,);defaultConfigurationName=Debug;};
+A003={isa=PBXGroup;children=(A006,A007,);sourceTree="<group>";};
+A004={isa=PBXNativeTarget;buildConfigurationList=A008;buildPhases=(A009,);name=VoyageUI;productName=VoyageUI;productReference=A007;productType="com.apple.product-type.bundle.ui-testing";};
+A005={isa=XCBuildConfiguration;name=Debug;buildSettings={SDKROOT=iphoneos;IPHONEOS_DEPLOYMENT_TARGET=26.1;ALWAYS_SEARCH_USER_PATHS=NO;SWIFT_VERSION=5.0;};};
+A006={isa=PBXFileReference;lastKnownFileType=sourcecode.swift;path=VoyageUI.swift;sourceTree="<group>";};
+A007={isa=PBXFileReference;explicitFileType=wrapper.cfbundle;path=VoyageUI.xctest;sourceTree=BUILT_PRODUCTS_DIR;};
+A008={isa=XCConfigurationList;buildConfigurations=(A010,);defaultConfigurationName=Debug;};
+A009={isa=PBXSourcesBuildPhase;files=(A011,);};
+A010={isa=XCBuildConfiguration;name=Debug;buildSettings={GENERATE_INFOPLIST_FILE=YES;PRODUCT_BUNDLE_IDENTIFIER=com.orneryd.VoyageUITests;PRODUCT_NAME=VoyageUI;TARGETED_DEVICE_FAMILY=1;};};
+A011={isa=PBXBuildFile;fileRef=A006;};
+};rootObject=A001;}

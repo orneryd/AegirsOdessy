@@ -13,7 +13,7 @@ struct Echo:Identifiable {
 @MainActor final class OceanScene:NSObject,ObservableObject {
     typealias V=SIMD3<Float>
     typealias Key=SIMD2<Int>
-    @Published var saved=false; @Published var ready=false; @Published var busy=false; @Published var thinking=false
+    @Published var ready=false; @Published var thinking=false
     @Published var message=""; @Published var zone=""; @Published var telemetry=""; @Published var direction=""
     @Published var profile=[Double]()
     @Published var log:SignalLog?
@@ -29,7 +29,7 @@ struct Echo:Identifiable {
     private var suspended=false
     var contacts=[Echo]()
     var keys=Set<Lever>()
-    private let store=OceanStore()
+    private let store:OceanStore
     private let scene=SCNScene(), rig=SCNNode(), camera=SCNNode()
     private let sub=PelagicAssets.sub(), water=OceanWorld.water()
     private let sky=OceanWorld.sky()
@@ -54,38 +54,23 @@ struct Echo:Identifiable {
     private let reticle=UILabel()
     private let sun=SCNLight(),fill=SCNLight()
 
-    func begin() async {
-        stopped=false
-        saved=await store.exists
-        if saved && !ready {open("resume")}
+    init(store:OceanStore){
+        self.store=store
+        super.init()
     }
-    func open(_ op:String) {
-        guard !busy else{return}
-        busy=true
-        if op=="delete" {pause(true)}
-        Task {
-            defer {busy=false}
-            do {
-                let reply=try await store.send(op)
-                saved=await store.exists
-                if let p=reply.Pilot {
-                    pilot=p;lastSave=p;origin=p.key
-                    let tiles=try await store.send("patch",origin).Tiles ?? []
-                    guard !stopped else{return}
-                    install(tiles,origin)
-                    if p.Tracking {log=try await store.send("recover",Key(p.SourceX,p.SourceZ)).Log}
-                    ready=true;message="Drag down and hold Go to dive"
-                    pause(false)
-                } else {
-                    ticker?.invalidate();ticker=nil;ready=false;log=nil
-                    land.values.forEach{$0.removeFromParentNode()}
-                    swimmers.values.forEach{$0.removeFromParentNode()}
-                    land.removeAll();patches.removeAll();swimmers.removeAll();loaded=nil
-                    message=""
-                }
-            } catch {saved=await store.exists;message=error.localizedDescription;pause(false)}
-        }
+
+    func begin(create:Bool) async throws {
+        let reply=try await store.send(create ? "create":"resume")
+        guard let p=reply.Pilot else { throw OceanFailure(errorDescription:"Missing pilot checkpoint.") }
+        pilot=p;lastSave=p;origin=p.key
+        let tiles=try await store.send("patch",origin).Tiles ?? []
+        guard tiles.count==9 else { throw OceanFailure(errorDescription:"Missing ocean terrain.") }
+        install(tiles,origin)
+        if p.Tracking {log=try await store.send("recover",Key(p.SourceX,p.SourceZ)).Log}
+        ready=true;message="Drag down and hold Go to dive"
+        pause(false)
     }
+
     func viewport()->SCNView {
         let v=SCNView(frame:.zero,options:[SCNView.Option.preferredRenderingAPI.rawValue:SCNRenderingAPI.metal.rawValue])
         view=v
@@ -168,8 +153,18 @@ struct Echo:Identifiable {
         link.add(to:.main,forMode:.common);ticker=link
         return v
     }
-    func leave(){
-        pause(true);stopped=true;ticker?.invalidate();ticker=nil
+    func close() async throws { _ = try await store.send("close") }
+    func leave() async throws {
+        pause(true)
+        do {
+            _ = try await store.send("save",.zero,0,pilot)
+        } catch {
+            pause(false)
+            throw error
+        }
+        stopped=true
+        ticker?.invalidate()
+        ticker=nil
     }
     func pause(_ flag:Bool){
         suspended=flag

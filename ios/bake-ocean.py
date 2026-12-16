@@ -1,6 +1,6 @@
 """Bake Quaternius CC0 swimming loops with Blender 4.3 (bpy 4.3, NumPy 1.26).
 
-Pass a directory with the GLBs listed in ios/README.md. Only evaluated
+Pass a directory with the GLBs listed in README.md. Only evaluated
 world-space meshes are shipped. No Python or Blender runtime is required.
 """
 import hashlib

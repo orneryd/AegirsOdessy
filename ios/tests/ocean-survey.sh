@@ -1,6 +1,6 @@
 #!/bin/bash
 set -eu
-cd "$(dirname "$0")/../NornicPhone"
+cd "$(dirname "$0")/../Pelagic"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 {

@@ -3,13 +3,13 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-source=ios/NornicPhone/OceanScene.swift
+source=ios/Pelagic/OceanScene.swift
 grep -q 'v.allowsCameraControl=false' "$source"
 grep -q 'steer.maximumNumberOfTouches=1' "$source"
 grep -q 'select.require(toFail:steer)' "$source"
 {
 echo 'import SceneKit'
-sed -n '/^struct Helm:/,/^}/p' ios/NornicPhone/Ocean.swift
+sed -n '/^struct Helm:/,/^}/p' ios/Pelagic/Ocean.swift
 sed -n '/^struct PelagicSteering {/,/^}/p' "$source"
 sed -n '/^struct PelagicCamera {/,/^}/p' "$source"
 cat <<'SWIFT'

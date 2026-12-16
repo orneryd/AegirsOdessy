@@ -37,14 +37,17 @@ struct Helm:Codable,Equatable {
     var key:SIMD2<Int> { .init(Int(floor(X/64+0.5)),Int(floor(Z/64+0.5))) }
 }
 struct OceanReply:Decodable {
-    let Name,ID,Error:String
+    let Error,Prompt:String
     let Tiles:[Patch]?
     let Pilot:Helm?
     let Log:SignalLog?
 }
 struct OceanRequest:Encodable {
     var Op:String
-    var Name="",ID=""
+    var Directory:String
+    var Seed:UInt64
+    var Text=""
+    var Page:Int?
     var X=0,Z=0,Index=0
     var Pilot=Helm()
 }
@@ -52,32 +55,10 @@ struct OceanFailure:LocalizedError {
     let errorDescription:String?
 }
 
-actor OceanStore {
-    let key="ocean.v1."+(UserDefaults.standard.string(forKey:"store-suite") ?? "")
-    private var owner:[String] { UserDefaults.standard.stringArray(forKey:key) ?? ["",""] }
-    var exists:Bool { !owner[0].isEmpty }
-    func send(_ op:String,_ pos:SIMD2<Int> = .zero,_ index:Int = 0,_ pilot:Helm = Helm()) throws -> OceanReply {
-        let pair=owner
-        guard pair.count==2, (op=="create")==pair[0].isEmpty else { throw OceanFailure(errorDescription:"Reopen this ocean.") }
-        let request=OceanRequest(Op:op,Name:pair[0],ID:pair[1],X:pos.x,Z:pos.y,Index:index,Pilot:pilot)
-        let data=try JSONEncoder().encode(request)
-        let arg=strdup(String(decoding:data,as:UTF8.self))
-        defer { free(arg) }
-        guard let ptr=NornicOcean(arg) else { throw CocoaError(.fileReadUnknown) }
-        defer { NornicFreeString(ptr) }
-        let r=try JSONDecoder().decode(OceanReply.self,from:Data(String(cString:ptr).utf8))
-        if op=="create", !r.ID.isEmpty { UserDefaults.standard.set([r.Name,r.ID],forKey:key) }
-        guard r.Error.isEmpty else { throw OceanFailure(errorDescription:r.Error) }
-        if op=="delete" { UserDefaults.standard.removeObject(forKey:key) }
-        return r
-    }
-}
-
 struct OceanView:View {
-    @StateObject private var sea=OceanScene()
+    @ObservedObject var sea:OceanScene
+    let exit:()->Void
     @Environment(\.scenePhase) private var phase
-    @Environment(\.dismiss) private var dismiss
-    @State private var dialog=""
     @State private var showing=false
     @State private var external=false
     @State private var sonar=false
@@ -111,39 +92,9 @@ struct OceanView:View {
                         controls
                     }.padding(.horizontal,12)
                 }
-            } else {
-                VStack(spacing:22) {
-                    Image(systemName:"water.waves").font(.system(size:65)).foregroundStyle(.mint)
-                    Text("Pelagic").font(.largeTitle.bold())
-                    Text("Start at the surface. Drag to steer. Point down and hold Go to dive. The camera follows your heading. Follow amber signals to black boxes. Approach slowly. Tap life within 15 m and keep it in view for two seconds.")
-                    if sea.busy { ProgressView() }
-                    else {
-                        Button(sea.saved ? "Resume voyage":"Create ocean…") {
-                            if sea.saved { sea.open("resume") } else { dialog="create" }
-                        }.buttonStyle(.borderedProminent)
-                        Text(sea.message).foregroundStyle(.yellow)
-                    }
-                }.multilineTextAlignment(.center).padding(28)
             }
-        }.preferredColorScheme(.dark).toolbar(.hidden,for:.navigationBar)
-            .overlay(alignment:.topLeading) {
-                if !sea.ready {
-                    HStack {
-                        Button("Back",systemImage:"chevron.left"){dismiss()}
-                        Spacer()
-                        if sea.saved { Button("Delete…"){dialog="delete"} }
-                    }.padding()
-                }
-            }
-            .task { await sea.begin() }
-            .onDisappear { sea.leave() }
+        }.preferredColorScheme(.dark)
             .onChange(of:phase) { _,v in sea.pause(v != .active || showing || sonar) }
-            .alert(dialog=="delete" ? "Delete this ocean?" : "Create your ocean?",isPresented:Binding(get:{!dialog.isEmpty},set:{if !$0{dialog=""}}),presenting:dialog) { action in
-                Button(action=="delete" ? "Delete" : "Create",role:action=="delete" ? .destructive:nil){sea.open(action)}
-                Button("Cancel",role:.cancel){}
-            } message:{ action in
-                Text(action=="delete" ? "All terrain, sightings and recovered logs in this ocean will be permanently deleted." : "This creates a separate database on this iPhone. New areas use storage as you travel. Your earlier reef is untouched.")
-            }
             .sheet(isPresented:$showing,onDismiss:{sea.pause(false)}) { recorder }
             .sheet(isPresented:$sonar,onDismiss:{sea.pause(false)}) { survey }
     }
@@ -151,7 +102,7 @@ struct OceanView:View {
     private var instruments:some View {
         VStack(spacing:6) {
             HStack {
-                Button {dismiss()} label:{Image(systemName:"chevron.left").frame(width:42,height:44)}
+                Button(action:exit){Image(systemName:"chevron.left").frame(width:44,height:44)}.accessibilityLabel("Save and exit")
                 Spacer()
                 VStack {
                     Text(sea.zone).font(.headline)
@@ -162,7 +113,7 @@ struct OceanView:View {
                     Button("Nearby life",systemImage:"scope"){sea.pause(true);sonar=true}
                     Button("Level pitch",systemImage:"horizon"){sea.levelPitch()}
                     Button("Reset zoom",systemImage:"viewfinder"){sea.resetZoom()}
-                    Button("Delete ocean…",systemImage:"trash",role:.destructive){dialog="delete"}
+                    Button("Save and exit",systemImage:"tray.and.arrow.down",action:exit)
                 } label:{Image(systemName:"ellipsis.circle").frame(width:42,height:44)}
             }.background(.black.opacity(0.55),in:Capsule())
             if !sea.direction.isEmpty {
@@ -240,8 +191,9 @@ struct OceanView:View {
                         Text("\(l.Habitat) · sector \(l.X), \(l.Z)").font(.callout.monospaced())
                         Text(l.Text).font(.title3)
                         if let h=l.History { DisclosureGroup("Earlier fragments") { ForEach(h.indices,id:\.self){Text(h[$0]).padding(.top,6)} } }
-                        Toggle("Write replies with Heimdall",isOn:$external)
-                        Text("Off uses local fragments. On sends the selected question, log and fictional sighting to your configured model, which may be remote. One call per choice.").font(.footnote).foregroundStyle(.secondary)
+                        Toggle("Use the AI narrator",isOn:$external)
+                        Text("Off uses local fragments. On sends the selected question, log and fictional sighting to your chosen narrator. One call per choice.").font(.footnote).foregroundStyle(.secondary)
+                        if external { NarratorSettings() }
                         if sea.thinking { ProgressView() }
                         if !sea.message.isEmpty {Text(sea.message).foregroundStyle(.yellow)}
                         ForEach(Array((l.Options ?? []).enumerated()),id:\.offset) { i,title in
