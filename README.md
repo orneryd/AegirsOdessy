@@ -133,3 +133,9 @@ The original game code was extracted from orneryd/NornicDB at
 a3f759a0e under the [NornicDB MIT license](NornicDB-LICENSE.md).
 The original-iphone-explorers tag preserves the earlier Reef prototype
 and pre-extraction game sources for reference.
+
+## License
+
+Ægir’s Odessy is released under the [MIT License](LICENSE).
+The [NornicDB copyright notice](NornicDB-LICENSE.md) applies to the inherited
+code. The Quaternius assets described above remain under CC0.
